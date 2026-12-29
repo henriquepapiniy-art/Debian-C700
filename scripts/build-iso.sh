@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORK_DIR="${WORK_DIR:-$ROOT_DIR/.work}"
 OUT_DIR="${OUT_DIR:-$ROOT_DIR/dist}"
-DEBIAN_VERSION="${DEBIAN_VERSION:-13.3.0}"
+DEBIAN_VERSION="${DEBIAN_VERSION:-13.8.0}"
 ISO_NAME="debian-${DEBIAN_VERSION}-amd64-netinst.iso"
 ISO_URL="https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/$ISO_NAME"
 
