@@ -30,7 +30,6 @@ printf '%s  %s\n' "$EXPECTED" "$BASE_ISO" | sha512sum --check -
 rm -rf "$TREE"
 mkdir -p "$TREE"
 xorriso -osirrox on -indev "$BASE_ISO" -extract / "$TREE"
-# ISO files are extracted read-only; make the working copy editable.
 chmod -R u+rwX "$TREE"
 
 install -m 0644 "$ROOT_DIR/preseed.cfg" "$TREE/preseed.cfg"
@@ -38,7 +37,7 @@ mkdir -p "$TREE/firstboot"
 install -m 0750 "$ROOT_DIR/firstboot/c700-firstboot.sh" "$TREE/firstboot/c700-firstboot.sh"
 install -m 0644 "$ROOT_DIR/firstboot/c700-firstboot.service" "$TREE/firstboot/c700-firstboot.service"
 
-# Add the preseed to both legacy BIOS (ISOLINUX) and GRUB boot entries.
+# Add unattended preseed arguments to BIOS ISOLINUX and UEFI GRUB entries.
 python3 - "$TREE" <<'PY'
 from pathlib import Path
 import sys
@@ -77,9 +76,24 @@ xorriso -indev "$BASE_ISO" -outdev "$OUTPUT" \
   -commit -end
 
 test -s "$OUTPUT"
-# Confirm the remastered image retains a bootable El Torito catalog.
 REPORT="$WORK_DIR/el-torito-report.txt"
 xorriso -indev "$OUTPUT" -report_el_torito plain > "$REPORT" 2>&1
 grep -q "El Torito" "$REPORT"
+
+# Read files back from the generated ISO and compare them with the source.
+VERIFY_DIR="$WORK_DIR/verify"
+rm -rf "$VERIFY_DIR"
+mkdir -p "$VERIFY_DIR"
+xorriso -osirrox on -indev "$OUTPUT" \
+  -extract /preseed.cfg "$VERIFY_DIR/preseed.cfg" \
+  -extract /firstboot/c700-firstboot.sh "$VERIFY_DIR/c700-firstboot.sh" \
+  -extract /firstboot/c700-firstboot.service "$VERIFY_DIR/c700-firstboot.service"
+cmp "$ROOT_DIR/preseed.cfg" "$VERIFY_DIR/preseed.cfg"
+cmp "$ROOT_DIR/firstboot/c700-firstboot.sh" "$VERIFY_DIR/c700-firstboot.sh"
+cmp "$ROOT_DIR/firstboot/c700-firstboot.service" "$VERIFY_DIR/c700-firstboot.service"
+grep -q "tasksel/first multiselect" "$VERIFY_DIR/preseed.cfg"
+grep -q "nmtui" "$VERIFY_DIR/c700-firstboot.sh"
+grep -q "preseed/file=/cdrom/preseed.cfg" "$TREE/isolinux/txt.cfg"
+
 sha256sum "$OUTPUT" | tee "$OUTPUT.sha256"
-echo "ISO created and boot catalog detected: $OUTPUT"
+echo "ISO created; El Torito boot catalog and embedded installer files verified: $OUTPUT"
