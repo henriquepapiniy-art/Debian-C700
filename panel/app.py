@@ -6,6 +6,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("C700_FLASK_SECRET") or secrets.token_hex(32)
+app.config.update(SESSION_COOKIE_SECURE=True, SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax", MAX_CONTENT_LENGTH=16384)
 STATE = "/var/lib/debian-c700/panel.json"
 attempts = {}
 
@@ -19,6 +20,13 @@ def save(data):
         json.dump(data, f)
     os.chmod(tmp, 0o600)
     os.replace(tmp, STATE)
+
+def csrf_token():
+    if "csrf" not in session: session["csrf"] = secrets.token_urlsafe(32)
+    return session["csrf"]
+
+def valid_csrf():
+    return secrets.compare_digest(session.get("csrf", ""), request.form.get("csrf", ""))
 
 def logged_in(fn):
     @wraps(fn)
@@ -40,6 +48,7 @@ def index():
 def login():
     error = ""
     if request.method == "POST":
+        if not valid_csrf(): abort(400)
         ip = request.remote_addr or "unknown"
         now = time.time()
         attempts[ip] = [t for t in attempts.get(ip, []) if now-t < 300]
@@ -50,22 +59,23 @@ def login():
             session.clear(); session["ok"] = True
             return redirect(url_for("change_password") if data.get("must_change", True) else url_for("dashboard"))
         attempts[ip].append(now); error = "Senha incorreta."
-    body = '<section><h2>Entrar</h2><form method="post"><input name="password" type="password" autocomplete="current-password" placeholder="Senha do painel" required><button>Entrar</button></form></section>'
-    return render_template_string(PAGE, body=body, error=error)
+    body = '<section><h2>Entrar</h2><form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input name="password" type="password" autocomplete="current-password" placeholder="Senha do painel" required><button>Entrar</button></form></section>'
+    return render_template_string(PAGE, body=body, error=error, csrf=csrf_token())
 
 @app.route("/change-password", methods=["GET","POST"])
 @logged_in
 def change_password():
     error = ""
     if request.method == "POST":
+        if not valid_csrf(): abort(400)
         a,b = request.form.get("password",""), request.form.get("confirm","")
         if len(a) < 12: error = "Use pelo menos 12 caracteres."
         elif a != b: error = "As senhas não coincidem."
         else:
             data=state(); data["password_hash"]=generate_password_hash(a); data["must_change"]=False; save(data)
             return redirect(url_for("dashboard"))
-    body = '<section><h2>Trocar senha inicial</h2><p>Defina uma senha nova antes de continuar.</p><form method="post"><input name="password" type="password" minlength="12" placeholder="Nova senha (12+ caracteres)" required><input name="confirm" type="password" minlength="12" placeholder="Confirme a senha" required><button>Salvar senha</button></form></section>'
-    return render_template_string(PAGE, body=body, error=error)
+    body = '<section><h2>Trocar senha inicial</h2><p>Defina uma senha nova antes de continuar.</p><form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input name="password" type="password" minlength="12" placeholder="Nova senha (12+ caracteres)" required><input name="confirm" type="password" minlength="12" placeholder="Confirme a senha" required><button>Salvar senha</button></form></section>'
+    return render_template_string(PAGE, body=body, error=error, csrf=csrf_token())
 
 @app.route("/dashboard")
 @logged_in
