@@ -1,0 +1,25 @@
+[Unit]
+Description=Debian C700 local management panel
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=c700admin
+Group=c700admin
+WorkingDirectory=/opt/debian-c700-panel
+ExecStart=/usr/bin/python3 /opt/debian-c700-panel/app.py
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=/proc /sys
+ReadWritePaths=/var/lib/debian-c700
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+
+[Install]
+WantedBy=multi-user.target
