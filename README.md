@@ -1,44 +1,44 @@
-# Debian C700 Remote Server
+# Debian C700 — servidor remoto para Compaq C700
 
-ISO instaladora personalizada do Debian 13 amd64 para transformar o Compaq C700 em um servidor leve, sem ambiente gráfico e administrado por SSH.
+ISO personalizada baseada no Debian 13, exclusivamente AMD64/x86_64 (64 bits), destinada ao Compaq C700 com recursos modestos.
 
-## Perfil do sistema
+## Recursos incluídos
 
-- Debian 13 (Trixie), amd64.
-- Inicialização de instalação em BIOS Legacy/El Torito; UEFI também é mantido quando disponível na imagem-base.
-- Sem GNOME, KDE, XFCE, servidor gráfico ou gerenciador de janelas.
-- Instalação mínima, com seleção de tarefas de desktop desativada.
-- Interface em português do Brasil, teclado brasileiro e fuso America/Sao_Paulo.
-- NetworkManager, Ethernet DHCP e configuração Wi-Fi no primeiro boot.
-- Firmware para famílias comuns Intel, Realtek, Atheros e Broadcom; o suporte exato depende do chipset WLAN do notebook.
-- SSH habilitado somente depois do cadastro de uma chave pública.
-- Conta administrativa c700admin, senha definida localmente no primeiro boot.
-- Particionamento automático com receita atomic (inclui swap).
-- Proteção contra seleção acidental de pendrive: exige exatamente um disco fixo interno detectado.
+- Debian Installer com frontend gráfico (`installgui`) e perfil automatizado.
+- Português do Brasil, teclado brasileiro e fuso America/Sao_Paulo.
+- Configuração de rede na etapa do instalador; Ethernet DHCP e Wi-Fi quando placa e firmware forem reconhecidos.
+- Sistema instalado sem GNOME, KDE, XFCE ou sessão gráfica permanente.
+- Particionamento automático do único disco interno fixo detectado, com swap.
+- Exclusão de discos removíveis e USB; se não houver exatamente um disco interno elegível, o instalador aborta.
+- Conta `c700admin`, senha Linux definida no primeiro boot.
+- SSH sem login root e sem senha via SSH; cadastro de chave pública no primeiro boot.
+- Painel HTTPS local independente do SSH na porta 8443, com senha inicial aleatória e troca obrigatória no primeiro acesso.
+- Serviços do painel e Nginx iniciados automaticamente.
 
-## Primeiro boot
+## Instalação
 
-1. Conecte Ethernet ou configure o Wi-Fi pelo nmtui.
-2. Defina a senha local de c700admin.
-3. Cole a chave pública SSH do telefone/cliente.
-4. O SSH será habilitado com autenticação por chave; login root e senha via SSH ficam desativados.
+1. Faça backup: o particionamento apaga os dados do HD interno selecionado.
+2. Desconecte outros discos externos e inicialize a ISO.
+3. Configure Ethernet ou Wi-Fi na etapa de rede do instalador gráfico.
+4. Confira cuidadosamente o HD interno na etapa de particionamento e confirme a operação destrutiva.
+5. No primeiro boot, defina a senha Linux, cadastre uma chave pública SSH e anote a senha aleatória do painel, exibida uma única vez.
+6. Na mesma rede, acesse `https://IP_DO_NOTEBOOK:8443`. O certificado é autoassinado e o navegador exibirá um aviso. Troque a senha no primeiro acesso.
 
-Nunca coloque uma chave privada, senha ou token no repositório/ISO.
+## Segurança e limitações
 
-## Construção
+- Não coloque senhas, chaves privadas ou tokens no repositório ou na ISO.
+- O painel não oferece terminal remoto nem execução arbitrária de comandos.
+- HTTPS usa certificado autoassinado gerado durante a instalação; o navegador não confiará automaticamente nele.
+- SSH só é habilitado após cadastro de chave pública.
+- A senha inicial do painel é gerada localmente, não entra no repositório nem nos logs do build.
+- A proteção de disco usa removibilidade e caminho sysfs para excluir USB; confira o destino antes de confirmar.
 
-O workflow Build Debian C700 ISO baixa a ISO netinst oficial, valida o SHA-512 da imagem-base, injeta o perfil e remasteriza a mídia mantendo os dados de boot.
+## Construção e validação
 
-Para gerar manualmente em Debian/Ubuntu, instale xorriso, wget, python3 e coreutils, então execute:
+O workflow **Build Debian C700 ISO** baixa a ISO netinst oficial AMD64, valida SHA-512, injeta preseed, firstboot e painel, remasteriza com xorriso e verifica o catálogo El Torito, os argumentos de boot e os arquivos extraídos. Também executa verificações sintáticas de Bash e Python.
+
+Para construir manualmente em Debian/Ubuntu, instale `xorriso`, `wget`, `python3` e `coreutils`, então execute:
 
     scripts/build-iso.sh
 
-O artefato debian-c700-amd64 é publicado no GitHub Actions.
-
-## Instalação destrutiva — leia antes de iniciar
-
-A instalação apaga as partições e os dados do único disco interno detectado. Faça backup e desconecte discos externos/unidades que não devam ser apagadas. A proteção interrompe o particionamento se detectar zero ou mais de um disco interno, mas a seleção ainda deve ser conferida antes de usar a ISO em hardware real.
-
-## Validação e limitações
-
-O workflow valida a integridade da ISO, os arquivos injetados e o catálogo El Torito. Isso não substitui um teste completo de instalação em máquina virtual nem um teste físico no Compaq C700. Firmware Wi-Fi pode variar conforme a placa instalada; Ethernet é o caminho mais confiável para a instalação inicial.
+O artefato `debian-c700-amd64` é publicado pelo GitHub Actions. O build não substitui teste de instalação em VM e no Compaq C700; Wi-Fi depende do chipset e firmware disponíveis.
