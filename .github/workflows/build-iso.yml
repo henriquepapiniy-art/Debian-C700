@@ -1,5 +1,4 @@
 name: Build Debian C700 ISO
-
 on:
   workflow_dispatch:
   push:
@@ -7,30 +6,32 @@ on:
     paths:
       - "preseed.cfg"
       - "firstboot/**"
+      - "panel/**"
       - "scripts/**"
       - ".github/workflows/build-iso.yml"
-
+      - "README.md"
 permissions:
   contents: read
-
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
       - name: Install ISO tools
         run: |
           sudo apt-get update
           sudo apt-get install -y xorriso wget python3
-
+      - name: Validate scripts
+        run: |
+          bash -n scripts/build-iso.sh
+          bash -n firstboot/c700-firstboot.sh
+          python3 -m py_compile panel/app.py
       - name: Build installer ISO
         run: |
           chmod +x scripts/build-iso.sh
           scripts/build-iso.sh
-
       - name: Upload ISO artifact
         uses: actions/upload-artifact@v4
         with:
