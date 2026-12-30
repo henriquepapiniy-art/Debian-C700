@@ -59,7 +59,7 @@ def login():
             session.clear(); session["ok"] = True
             return redirect(url_for("change_password") if data.get("must_change", True) else url_for("dashboard"))
         attempts[ip].append(now); error = "Senha incorreta."
-    body = '<section><h2>Entrar</h2><form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input name="password" type="password" autocomplete="current-password" placeholder="Senha do painel" required><button>Entrar</button></form></section>'
+    body = f'<section><h2>Entrar</h2><form method="post"><input type="hidden" name="csrf" value="{csrf_token()}"><input name="password" type="password" autocomplete="current-password" placeholder="Senha do painel" required><button>Entrar</button></form></section>'
     return render_template_string(PAGE, body=body, error=error, csrf=csrf_token())
 
 @app.route("/change-password", methods=["GET","POST"])
@@ -74,7 +74,7 @@ def change_password():
         else:
             data=state(); data["password_hash"]=generate_password_hash(a); data["must_change"]=False; save(data)
             return redirect(url_for("dashboard"))
-    body = '<section><h2>Trocar senha inicial</h2><p>Defina uma senha nova antes de continuar.</p><form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input name="password" type="password" minlength="12" placeholder="Nova senha (12+ caracteres)" required><input name="confirm" type="password" minlength="12" placeholder="Confirme a senha" required><button>Salvar senha</button></form></section>'
+    body = f'<section><h2>Trocar senha inicial</h2><p>Defina uma senha nova antes de continuar.</p><form method="post"><input type="hidden" name="csrf" value="{csrf_token()}"><input name="password" type="password" minlength="12" placeholder="Nova senha (12+ caracteres)" required><input name="confirm" type="password" minlength="12" placeholder="Confirme a senha" required><button>Salvar senha</button></form></section>'
     return render_template_string(PAGE, body=body, error=error, csrf=csrf_token())
 
 @app.route("/dashboard")
